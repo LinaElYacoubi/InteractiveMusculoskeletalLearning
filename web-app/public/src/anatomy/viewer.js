@@ -42,6 +42,19 @@ export class AnatomyViewer extends EventTarget {
         const name=object.userData.name || object.name;this.bones.set(name,object);
         this.rest.set(name,{position:object.position.clone(),quaternion:object.quaternion.clone(),scale:object.scale.clone(),world:object.getWorldQuaternion(new THREE.Quaternion())});
       }
+      // Recover tissue labels from the source node names if a glTF exporter drops extras.
+      if(object.isMesh&&!['bones','muscles'].includes(object.userData.tissue)){
+        const match=/^(Bone|Muscle)\s*\|\s*(.+)$/i.exec(object.name||'');
+        if(match){
+          const mirrored=/\|\s*mirrored left$/i.test(match[2]);
+          const anatomyName=match[2].replace(/\s*\|\s*mirrored left$/i,'').trim();
+          object.userData.tissue=match[1].toLowerCase()==='bone'?'bones':'muscles';
+          object.userData.anatomy_name=anatomyName;
+          object.userData.provenance=mirrored?'mirrored teaching geometry; synthetic left counterpart':'original';
+          object.userData.anatomical_side=mirrored?'L':(/\.([rl])\.?$/i.exec(anatomyName)?.[1]?.toUpperCase()||null);
+          object.userData.source_glb='INNOVA-Musculoskeletal-Rig.glb';
+        }
+      }
       if(object.isMesh && ['bones','muscles'].includes(object.userData.tissue)){
         object.frustumCulled=false;
         object.material=Array.isArray(object.material)?object.material.map(m=>m.clone()):object.material.clone();
@@ -217,10 +230,12 @@ export class AnatomyViewer extends EventTarget {
     this.live=false;this.playing=false;this.resetPose();
     const clip=this.clips.find(c=>c.name===name);if(!clip)return;
     this.currentClip=clip;this.action=this.mixer.clipAction(clip);this.action.reset().play();this.action.paused=true;this.mixer.update(0);
-    // Fit neutral + peak movement so wide poses stay inside a portrait viewport.
-    const bounds=this.fullBounds.clone();
-    this.action.time=clip.duration/2;this.mixer.update(0);this.model.updateMatrixWorld(true);bounds.union(this.computeBounds(this.parts));
-    this.action.time=0;this.mixer.update(0);this.model.updateMatrixWorld(true);
+    // Frame hand and wrist demonstrations close enough to see individual joints.
+    const handClip=/^(Hand|Finger|Index|Pinch|Thumb|Wrist)_/.test(clip.name);
+    const bounds=handClip?new THREE.Box3():this.fullBounds.clone();
+    const includeHand=()=>{for(const [boneName,bone] of this.bones)if(boneName==='hand.R'||/^finger[1-5]\.(proximal|middle|distal)\.R$/.test(boneName))bounds.expandByPoint(bone.getWorldPosition(new THREE.Vector3()));};
+    this.action.time=clip.duration/2;this.mixer.update(0);this.model.updateMatrixWorld(true);if(handClip)includeHand();else bounds.union(this.computeBounds(this.parts));
+    this.action.time=0;this.mixer.update(0);this.model.updateMatrixWorld(true);if(handClip){includeHand();bounds.expandByScalar(.065);}
     this.frameBounds=bounds;this.updateFrustum();this.moveCamera(bounds.getCenter(new THREE.Vector3()),1);
   }
   setPlaying(value){if(this.live)return;this.playing=value;if(this.action)this.action.paused=!value;}

@@ -1,4 +1,4 @@
-# Movement Atlas web application · 0.1
+# Movement Atlas web application 0.1.4
 
 For normal use, run **Start Movement Atlas.cmd** in the project/package's parent directory. It uses the included runtime, starts a loopback-only server and opens the application. Stop it with **Stop Movement Atlas.cmd**.
 
@@ -10,6 +10,8 @@ For development from this directory:
 ```
 
 The default URL is http://127.0.0.1:4185/. Set MSK_PORT before starting to use another port. No npm install or build command is needed. After editing a module or stylesheet, reload the browser; there is no live-reload service.
+
+The animation picker contains thirteen clips: four body demonstrations and nine right-hand/wrist demonstrations. The hand clips focus the view on the right hand and are available in both English and French. The editable Blender source and export script are in the project root's `blender-source/` folder. The export restores all 487 anatomy labels and smoothly weights the right finger flexor/extensor tendon regions to the finger bones, so the skeleton and relevant soft tissue follow hand motion.
 
 All application files are in public/. To host a browser edition later, deploy that directory on an HTTPS static host. The local-only server, launcher, tests and runtime should not be uploaded as public website files. The current prototype has not been deployed.
 

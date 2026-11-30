@@ -214,7 +214,7 @@ async function init(){
     await viewer.load();retargeter=new PoseRetargeter(viewer);syncRetargetOptions();viewer.setSkinMode($('skinMode').value);
     $('loading').hidden=true;$('clipSelect').replaceChildren();
     // Start with a compact movement so the full-height body fills a portrait display.
-    const priority=['Elbow_Flexion_R','Knee_Flexion_R','Shoulder_Elevation_R','Movement_Demo'];
+    const priority=['Elbow_Flexion_R','Knee_Flexion_R','Shoulder_Elevation_R','Hand_OpenClose_R','Finger_Sequence_R','Finger_Isolation_R','Finger_Spread_R','Index_Pointing_R','Pinch_Grip_R','Thumb_Opposition_R','Wrist_Flexion_R','Wrist_Deviation_R','Movement_Demo'];
     const ordered=[...viewer.clips].sort((a,b)=>priority.indexOf(a.name)-priority.indexOf(b.name));
     for(const clip of ordered)$('clipSelect').add(new Option(t(`clip.${clip.name}`)===`clip.${clip.name}`?clip.name:t(`clip.${clip.name}`),clip.name));
     viewer.setClip($('clipSelect').value);syncLayers();
