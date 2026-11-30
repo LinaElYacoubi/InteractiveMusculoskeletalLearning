@@ -18,6 +18,8 @@ let viewer,retargeter,selectedInfo,live=false,lastPose=null,lastPoseAt=0,lastRel
 let calibrating=null,lastBody=null,lastRoi=null,lastRoiAt=0,lastAnalysisAt=0;
 // UI state kept so every message can be re-rendered when the language changes.
 let prepareState='idle',cameraMessage={key:'camera.intro'},loadProgress=null,trackingLost=false;
+import {MovementTracker,partsForMovements,inLanguage} from './motion/movement-insight.js';
+const tracker=new MovementTracker();let insightKey='',partNames=new Map();
 const camera=new CameraInput($('cameraVideo'));const pose=new PoseDetection($('cameraVideo'));
 const narration=new Narration($('voiceSelect'),$('speechSpeed'),$('speechState'),()=>renderSpeakButton());
 function make(tag,text,className){const element=document.createElement(tag);element.textContent=text;if(className)element.className=className;return element;}
@@ -86,7 +88,7 @@ function search(){
 }
 function setLive(value){
   if(value && (!camera.active||!retargeter?.calibrated||performance.now()-lastPoseAt>4000)){toast(t('tracking.needStance'));return;}
-  live=value;trackingLost=false;if(value){viewer.startLive();lastReliableAt=performance.now();}else viewer?.stopLive();
+  live=value;trackingLost=false;if(value){viewer.startLive();lastReliableAt=performance.now();}else viewer?.stopLive();resetInsight();
   $('startTracking').disabled=value||!retargeter?.calibrated||!camera.active;
   $('stopTracking').disabled=!value;renderTracking();updateMode();
 }
@@ -150,7 +152,7 @@ function collectCalibration(detail){
   calibrating=null;
   try{
     if(!session.frames.length)throw Object.assign(new Error('No clear calibration frames.'),{code:'noFrames'});
-    const result=retargeter.calibrate(session.frames,mirrorOn);
+    const result=retargeter.calibrate(session.frames,mirrorOn);resetInsight();
     setCameraMessage('camera.calibrated',{},(result.noteCodes||[]).map(code=>`calibration.note.${code}`));
   }catch(error){console.warn(error);toast(t({noBody:'calibration.error.noBody',shoulders:'calibration.error.shoulders',noFrames:'calibration.error.noFrames'}[error.code]||'tracking.calibrationBody'));}
   updateCalibration();
@@ -172,7 +174,7 @@ function applyLanguage(lang){
   $('lessonTabAlt').lang=lang==='fr'?'en':'fr';
   document.querySelectorAll('[data-language]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.language===lang)));
   syncLayers();renderPart(viewer?.selected||null);renderSpeakButton();updateMode();renderTracking();renderCameraStatus();renderClipNames();renderLoading();renderDisplayButton();renderTimeLabel();
-  renderCameraMessage();
+  renderCameraMessage();insightKey=null;
   narration.setLanguage(lang);lesson?.setLanguage(lang);search();
   if(camera.active)refreshDevices();else $('cameraSelect').options[0].textContent=t('camera.default');
 }
@@ -189,6 +191,41 @@ function createLesson(){
   });
   const button=document.querySelector('[data-workspace="lesson"]');button.disabled=false;button.removeAttribute('title');button.removeAttribute('data-i18n-attr');
 }
+// "What's moving": joints the rig is currently rotating, with the bones and muscles involved.
+function angleText(item){
+  const kind=item.joint.kind,n=Math.round(Math.abs(item.angle));
+  // Finger and thumb totals add several joints, so no single angle is shown for them.
+  if(kind==='local')return item.joint.angle==='bend'?t('insight.angleBend',{n}):'';
+  return t(kind==='hinge'?'insight.angleBend':kind==='trunk'?'insight.angleLean':'insight.angleSide',{n});
+}
+function firstPart(entry,side){return viewer.parts.find(part=>part.visible&&(!side||part.userData.anatomical_side===side)&&entry.match.test(partNames.get(part)));}
+function chips(entries,side){
+  const box=make('div','', 'insight-chips');
+  const lang=getLanguage();
+  for(const entry of entries){const name=inLanguage(entry,lang),button=make('button',name);button.type='button';button.title=t('insight.show',{name});
+    button.addEventListener('click',()=>{const part=firstPart(entry,side);if(part)viewer.select(part,false);else toast(t('insight.hidden',{name}));});box.append(button);}
+  return box;
+}
+function row(kind,content){const element=make('div','','insight-row');element.append(make('span','',`swatch ${kind}`),content);return element;}
+function renderInsight(moving){
+  const key=moving.map(m=>m.key).join('|'),lang=getLanguage();
+  if(key===insightKey){for(const item of moving){const angle=$('insightList').querySelector(`[data-joint="${item.id}"] .insight-angle`);if(angle)angle.textContent=angleText(item);}return;}
+  insightKey=key;$('insightEmpty').hidden=moving.length>0;
+  const list=$('insightList');list.replaceChildren();
+  for(const item of moving.slice(0,3)){
+    const article=make('article','','insight-item');article.dataset.joint=item.id;
+    const header=document.createElement('header');const angle=make('span',angleText(item),'insight-angle');angle.setAttribute('aria-hidden','true');header.append(make('strong',inLanguage(item.label,lang)),angle);
+    article.append(header,make('p',`${inLanguage(item.verb,lang)} · ${inLanguage(item.movement,lang)}`,'insight-move'));
+    if(item.muscles.length)article.append(row('muscle',chips(item.muscles,item.side)));
+    article.append(row('bone',chips(item.bones,item.side)));
+    if(item.gap)article.append(make('p',inLanguage(item.gap,lang),'insight-gap'));
+    list.append(article);
+  }
+  if(moving.length>3)list.append(make('p',t('insight.more',{n:moving.length-3}),'insight-gap'));
+  viewer.setMovementHighlights($('highlightMoving').checked?partsForMovements(moving,viewer.parts,part=>partNames.get(part)):new Map());
+}
+function resetInsight(){tracker.reset();insightKey=null;renderInsight([]);}
+
 async function init(){
   if(window.innerWidth<=1000)inspector(false);
   try{
@@ -205,6 +242,14 @@ async function init(){
     });
     viewer.addEventListener('frame',({detail})=>{
       const now=performance.now();
+      // "What's moving" follows Explore and the Movement lab; guided lessons highlight their own structures.
+      // Demo clips are measured in clip time, so slowed-down playback (e.g. 0.1×) is still explained.
+      // Returning to rest after tracking loss is not the learner's movement, so it is not explained.
+      if(viewer.model){
+        const quiet=workspace==='lesson'||(live&&trackingLost);
+        const moving=quiet?[]:tracker.update(viewer.bones,live?detail.dt:detail.dt*viewer.speed,now,viewer.model.quaternion,viewer.rest);
+        if(now-lastUI>70)renderInsight(moving);
+      }
       if(now-lastUI>70){
         if(!live){$('timeline').value=Math.round(detail.time/detail.duration*1000);renderTimeLabel(detail.time,detail.duration);}
         const point=viewer.selectedScreenPoint();
@@ -213,9 +258,11 @@ async function init(){
       }
     });
     await viewer.load();retargeter=new PoseRetargeter(viewer);syncRetargetOptions();viewer.setSkinMode($('skinMode').value);
+    // Language-independent source names, used to match the movement tables to model parts.
+    partNames=new Map(viewer.parts.map(part=>[part,String(part.userData.anatomy_name||part.name).replace(/\s*\|\s*mirrored left$/i,'').replace(/\.([rl])\.?$/i,'').toLowerCase()]));
     $('loading').hidden=true;$('clipSelect').replaceChildren();
     // Start with a compact movement so the full-height body fills a portrait display.
-    const priority=['Elbow_Flexion_R','Knee_Flexion_R','Shoulder_Elevation_R','Movement_Demo'];
+    const priority=['Elbow_Flexion_R','Knee_Flexion_R','Shoulder_Elevation_R','Hand_OpenClose_R','Finger_Sequence_R','Finger_Isolation_R','Finger_Spread_R','Index_Pointing_R','Pinch_Grip_R','Thumb_Opposition_R','Wrist_Flexion_R','Wrist_Deviation_R','Movement_Demo'];
     const ordered=[...viewer.clips].sort((a,b)=>priority.indexOf(a.name)-priority.indexOf(b.name));
     for(const clip of ordered)$('clipSelect').add(new Option(t(`clip.${clip.name}`)===`clip.${clip.name}`?clip.name:t(`clip.${clip.name}`),clip.name));
     viewer.setClip($('clipSelect').value);syncLayers();
@@ -232,7 +279,8 @@ $('originalOnly').addEventListener('change',event=>{viewer?.setLayer(viewer.laye
 document.querySelectorAll('[data-view]').forEach(button=>button.addEventListener('click',()=>{viewer?.setView(button.dataset.view);document.querySelectorAll('[data-view]').forEach(other=>other.classList.toggle('selected',other===button));}));
 $('rotateToggle').addEventListener('click',()=>{if(!viewer)return;viewer.autoRotate=!viewer.autoRotate;$('rotateToggle').setAttribute('aria-pressed',String(viewer.autoRotate));});
 $('playButton').addEventListener('click',()=>{viewer?.setPlaying(!viewer.playing);updateMode();});
-$('clipSelect').addEventListener('change',event=>{if(live)setLive(false);viewer?.setClip(event.target.value);updateMode();});
+$('clipSelect').addEventListener('change',event=>{if(live)setLive(false);viewer?.setClip(event.target.value);resetInsight();updateMode();});
+$('highlightMoving').addEventListener('change',()=>{insightKey=null;});
 $('timeline').addEventListener('input',event=>viewer?.seek(Number(event.target.value)/1000));
 $('playbackSpeed').addEventListener('change',event=>{if(viewer)viewer.speed=Number(event.target.value);});
 $('partSearch').addEventListener('input',search);$('clearSelection').addEventListener('click',()=>viewer?.select(null));$('focusPart').addEventListener('click',()=>viewer?.focus());

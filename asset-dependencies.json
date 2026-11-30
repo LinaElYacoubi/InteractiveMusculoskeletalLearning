@@ -1,15 +1,15 @@
 {
   "app": "INNOVA Movement Atlas",
-  "version": "0.1.0",
-  "date": "2026-11-18",
+  "version": "0.1.4",
+  "date": "2026-11-26",
   "three": "0.170.0",
   "mediapipe": "1.2.2",
   "node": "24.22.1 (Windows x64)",
   "files": [
     {
       "file": "web-app/public/assets/INNOVA-Musculoskeletal-Rig.glb",
-      "bytes": 42464612,
-      "sha256": "4213a45fafc3ea614afbc3481118fdf03d154b9f0af7c6887b6f18a76a6ccfc9"
+      "bytes": 42833032,
+      "sha256": "61c64b7886000328326228b02c501e4b3c1fc518d640ad87c316f2120d0be6bd"
     },
     {
       "file": "web-app/public/assets/bone-map.json",
@@ -28,8 +28,8 @@
     },
     {
       "file": "web-app/public/vendor/mediapipe/LICENSE",
-      "bytes": 12331,
-      "sha256": "8707eef0533987efc5b155d64761eeb6e20793f50b9bd1a68dad1cf4719d0ed8"
+      "bytes": 12549,
+      "sha256": "364aafdc6c88e810a89323e46a2c50b7e5e2e67076c89d20eb9732031fa36a3b"
     },
     {
       "file": "web-app/public/vendor/mediapipe/face_landmarker.task",
@@ -43,8 +43,8 @@
     },
     {
       "file": "web-app/public/vendor/mediapipe/package.json",
-      "bytes": 1026,
-      "sha256": "8a1a3ac021e8b558a4f204fb69ec4b8a8926ae57e4b9807e2fa9c7545232a232"
+      "bytes": 1053,
+      "sha256": "5396314569804b61356dc940f920741ae70e9d0f8026263f940934335cc84233"
     },
     {
       "file": "web-app/public/vendor/mediapipe/pose_landmarker_full.task",
@@ -63,13 +63,13 @@
     },
     {
       "file": "web-app/public/vendor/mediapipe/vision_bundle.mjs",
-      "bytes": 156062,
-      "sha256": "b65acb59b370cd6561afd9d04c29ed7a87e7ed6386922ac1b263af1f1ad06b7d"
+      "bytes": 156064,
+      "sha256": "14bd473c9f2806692a63fd851f5d1402202d1ceaf4d6c4e554bd68cd166e63a1"
     },
     {
       "file": "web-app/public/vendor/mediapipe/wasm/vision_wasm_internal.js",
-      "bytes": 334128,
-      "sha256": "f2b9c17131ea79716ec6bf07b117a087b2749a6f8a1e2f1f2e77a9382092db5b"
+      "bytes": 343268,
+      "sha256": "beb8f768d9de892e36ad01680613131804beef18ae8a6da788c509509dc7d5c4"
     },
     {
       "file": "web-app/public/vendor/mediapipe/wasm/vision_wasm_internal.wasm",
@@ -78,8 +78,8 @@
     },
     {
       "file": "web-app/public/vendor/mediapipe/wasm/vision_wasm_module_internal.js",
-      "bytes": 334166,
-      "sha256": "72fba0ac8a4034ce9d63f68389df1dead52069409ea621688eedf97f01d4362f"
+      "bytes": 343302,
+      "sha256": "6266fe462c4719b99091e557b5067d29ec63fc80eb7215884492f72cef27837e"
     },
     {
       "file": "web-app/public/vendor/mediapipe/wasm/vision_wasm_module_internal.wasm",
@@ -103,23 +103,43 @@
     },
     {
       "file": "web-app/public/vendor/three/THREE-LICENSE.txt",
-      "bytes": 1081,
-      "sha256": "4c40a1ef62450b857c3b2aaf294936304cd552d965fbcd9d32d4c5bcf4ba4454"
+      "bytes": 1102,
+      "sha256": "f57eb9202058667d12aebd854fe8a86d6feaeab51078180df5615bfdbd5cff05"
     },
     {
       "file": "web-app/public/vendor/three/three.module.js",
-      "bytes": 1314681,
-      "sha256": "ce1fa418de16a19495a9f72495580e3015d7745c296d3ce0485897f902ddedfb"
+      "bytes": 1369252,
+      "sha256": "da7f8aecb0b1e4a55e820cce5dc5a5a8eb13dc379758f215e8fb07937be7a6a3"
     },
     {
       "file": "web-app/runtime/NODE-LICENSE.txt",
-      "bytes": 157609,
-      "sha256": "5888dbb9a1d2b18f2c3e6c5f6af1b39de658372b402a0577b002777f14c62ace"
+      "bytes": 160555,
+      "sha256": "ed34dd8e3f0a78dbaf00d0444ce8e285b015b765379c2e17880455f70370f8e9"
     },
     {
       "file": "web-app/runtime/node.exe",
       "bytes": 93713712,
       "sha256": "8a60a8e441a0a85cfef7eec0478a907bdef1a10a2fc4c7a7ef0f88b196ac61de"
+    },
+    {
+      "file": "blender-source/INNOVA-Movement-Atlas-Hand-Animations.blend",
+      "bytes": 43773238,
+      "sha256": "1406c293a3f707490e5c93cb9d71d882ec0ee7bf5f8883e26a8d1baeaf15cf82"
+    },
+    {
+      "file": "blender-source/extend_hand_animations.py",
+      "bytes": 12415,
+      "sha256": "d892610126c34831b87e6da9292d916d3b87286b9c5b08ce9a2cc7ab1c8c58b0"
+    },
+    {
+      "file": "blender-source/restore_glb_extras.py",
+      "bytes": 1734,
+      "sha256": "0210b59456b6a56235db3436cb512b601a2a4a149c985ae7b2ecdb7669e2bf4a"
+    },
+    {
+      "file": "blender-source/anatomy-node-extras.json",
+      "bytes": 233974,
+      "sha256": "0f2ee3d1257a807a7aa721684cfb1833530badae36aa98c2d970446211afecdb"
     }
   ],
   "tracking_models": {
@@ -129,5 +149,20 @@
     "hand_landmarker.task": "https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task",
     "face_landmarker.task": "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task"
   },
-  "tracking_models_bundled": true
+  "tracking_models_bundled": true,
+  "animations": [
+    "Elbow_Flexion_R",
+    "Knee_Flexion_R",
+    "Shoulder_Elevation_R",
+    "Movement_Demo",
+    "Hand_OpenClose_R",
+    "Finger_Sequence_R",
+    "Finger_Isolation_R",
+    "Finger_Spread_R",
+    "Index_Pointing_R",
+    "Pinch_Grip_R",
+    "Thumb_Opposition_R",
+    "Wrist_Flexion_R",
+    "Wrist_Deviation_R"
+  ]
 }

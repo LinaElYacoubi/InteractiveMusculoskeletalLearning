@@ -15,6 +15,7 @@ The application uses ES modules and a small Node static server. There is no buil
 | Solver | public/src/motion/solver.js + rig.js | Frame solver ported from the Ranma VTuber: hinge-aware arms and legs, torso split, clavicle rhythm, forearm twist split, fingers, toes, head and jaw |
 | Rig retargeting | public/src/motion/retarget.js | Calibrate, ingest and update lifecycle; parent-first local targets; per-frame easing and rest recovery |
 | Skinning modes | public/src/anatomy/skin-modes.js | Smooth, segmented and seamless segmented muscle weights, switchable at runtime |
+| Movement insight | public/src/motion/movement-insight.js | Joint angle and speed from the rig, movement naming (English/French), main bones and muscles per movement, part matching |
 | Teaching content | public/src/data/knowledge.js | Original source names, reviewed-later group context and explicit content gaps |
 | Lesson content | public/src/data/lessons/elbow-flexion.js, knee-flexion.js | Bilingual draft text, sources, claim→source links, highlight rules by exact `anatomy_name`, review status |
 | Guided lesson | public/src/lesson/ | DOM-free step controller (camera/tracking ownership, cleanup), exact highlight resolution, content validation, panel view |
@@ -28,6 +29,8 @@ The application uses ES modules and a small Node static server. There is no buil
 CameraInput → ImageBitmap → live worker (body, hands, face) → BodyState (mirror, spin resolution, depth recovery, calibration rotation, overlap choice, filtering and prediction, bone-length constraints) → RigSolver (bone targets) → PoseRetargeter (local targets, eased every rendered frame) → skeleton → Three.js skinning → display.
 
 When the overlap check flags a frame (limbs crossing, hands together, a limb length that does not fit, a sudden jump, or the hand tracker disagreeing with the body tracker), the next camera frame is also cropped around the person and sent to the analysis worker. Its heavy model reads the crop afresh in image mode and returns landmarks plus a person silhouette. BodyState scores the live reading, the heavy reading and left/right swapped variants against calibrated bone lengths, recent motion, hand-tracker evidence and silhouette coverage. A better reading becomes a short-lived correction that is offered to the following live frames as another candidate. Requests are rate limited to four per second and only happen while the risk persists.
+
+The skeleton (live or demo clip) → MovementTracker → moving joints and movement direction → highlighted bones and muscles plus the "What's moving" panel (hidden during guided lessons, which highlight their own structures). The tracker reads the rig, not the camera, so demonstrations and live movement are explained the same way. Muscle lists are textbook associations for each movement direction, not measured activity; trunk muscles are absent from the source anatomy and are reported as a gap.
 
 Raw camera frames (and analysis crops) are transferred to the local workers and closed after inference. There is no camera upload or recording API. The static server only accepts GET/HEAD and serves the public directory plus a local health endpoint. It binds to 127.0.0.1. Its Content Security Policy permits local files and blob-backed embedded textures; it does not permit third-party network destinations.
 

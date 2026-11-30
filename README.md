@@ -1,6 +1,6 @@
 app is deloyed in netlify and gets updated with changes automatically when we push to github : https://interactivemusculoskeletal.netlify.app/
 
-# INNOVA Movement Atlas · 0.1
+# INNOVA Movement Atlas 0.1.4
 
 1. Extract the entire ZIP to a folder on a Windows x64 computer. Keep its files together.
 2. Double-click **Start Movement Atlas.cmd**. A bundled Node runtime starts the local app and opens your browser at http://127.0.0.1:4185/.
@@ -8,7 +8,9 @@ app is deloyed in netlify and gets updated with changes automatically when we pu
 
 No Node/npm installation, internet hosting, or Blender installation is required to use the web app. Use current Chrome or Edge with WebGL 2 support. Local narration needs an installed Windows speech voice. Files can be copied to the capsule computer as a complete folder.
 
-Explore anatomy includes bones, muscles and combined layers; original-only coverage; structure search/selection; floating labels and automatic focus; narration voice/speed; and four synthetic demo animations. Use UHD display for the large portrait layout. If fullscreen is unavailable inside an embedded browser, open the app in desktop Chrome/Edge and use F11.
+Explore anatomy includes bones, muscles and combined layers; original-only coverage; structure search/selection; floating labels and automatic focus; narration voice/speed; and thirteen demonstration animations: four body clips plus nine right-hand and wrist clips for opening/closing, finger sequencing and isolation, finger spreading, pointing, pinching, thumb opposition and wrist movement. Hand and wrist clips frame the hand close-up. Use UHD display for the large portrait layout. If fullscreen is unavailable inside an embedded browser, open the app in desktop Chrome/Edge and use F11.
+
+While you move (or a demonstration plays), the "What's moving" panel names each moving joint (shoulders, elbows, hips, knees, trunk), the movement (for example elbow flexion), and the main bones and muscles involved. Those structures are coloured on the model: orange for muscles, blue for bones. Select a name to open it in the information bank. Muscle lists are textbook associations, not measured activity. The panel is hidden during guided lessons, which have their own highlighting. Demonstrations can be slowed to 0.25× or 0.1× to give time to read it.
 
 Movement lab includes opt-in camera preview, camera selection, local body, hand and face tracking, neutral calibration and experimental live rig retargeting. Start the camera, prepare tracking, stand facing the camera with arms relaxed, calibrate (hold still for about a second), then start live anatomy. Changing mirror mode needs recalibration. Stop releases the camera. No recording or video upload is implemented.
 
@@ -26,5 +28,5 @@ The lesson has five steps: Introduction → Watch the movement (scripted demonst
 
 The retargeter (adapted from the Ranma VTuber tracker) drives the torso, arms, legs, feet, fingers, head turn and jaw, with predictive toes. It handles full turns (back views where the tracker swaps left and right), predicts limbs that are hidden or out of frame, infers knees under dresses or coats, measures each person's proportions at calibration, and re-checks overlapping limbs with a heavier local model. Tracking detail switches in the Camera and tracking panel turn each part on or off. The Skinning menu compares smooth, segmented (PS1 style) and seamless segmented muscle deformation. It does not track root translation and does not measure muscle activity or validated clinical joint motion. Source muscles remain incomplete; mirrored anatomy is labelled. The physical Bose VB1/ARHT capsule workflow and latency still need on-device verification with the teaching team.
 
-Source modules, tests and architecture notes are in web-app/. The completed editable Blender asset package is maintained separately in the Musculoskeletal Project folder. This ZIP includes the rigged GLB required for playback, all browser dependencies and the Windows runtime.
+Source modules, tests and architecture notes are in web-app/. Editable Blender source for the nine right-hand and wrist clips is included in blender-source/. The original authoritative anatomy package remains in the Musculoskeletal Project folder. This project includes the rigged GLB, browser dependencies and Windows runtime.
 

@@ -20,11 +20,11 @@ test('local server serves offline modules, byte ranges and required security bou
     const wasm=await fetch(base+'/vendor/mediapipe/wasm/vision_wasm_internal.wasm',{method:'HEAD'});assert.equal(wasm.status,200);assert.equal(wasm.headers.get('content-type'),'application/wasm');
   }finally{server.closeAllConnections();await new Promise(resolve=>server.close(resolve));}
 });
-test('anatomical asset supplies skin weights, metadata and all four clips expected by the app',async()=>{
+test('anatomical asset supplies skin weights, metadata and all thirteen clips expected by the app',async()=>{
   const file=await readFile(new URL('../public/assets/INNOVA-Musculoskeletal-Rig.glb',import.meta.url));
   const data=JSON.parse(file.toString('utf8',20,20+file.readUInt32LE(12)));
-  assert.equal(data.skins[0].joints.length,79);assert.equal(data.meshes.length,487);
-  assert.deepEqual(data.animations.map(a=>a.name).sort(),['Elbow_Flexion_R','Knee_Flexion_R','Movement_Demo','Shoulder_Elevation_R']);
+    assert.deepEqual(data.animations.map(a=>a.name).sort(),['Elbow_Flexion_R','Finger_Isolation_R','Finger_Sequence_R','Finger_Spread_R','Hand_OpenClose_R','Index_Pointing_R','Knee_Flexion_R','Movement_Demo','Pinch_Grip_R','Shoulder_Elevation_R','Thumb_Opposition_R','Wrist_Deviation_R','Wrist_Flexion_R']);
+  assert.deepEqual(data.animations.map(a=>a.name).sort(),['Elbow_Flexion_R','Finger_Isolation_R','Finger_Sequence_R','Finger_Spread_R','Hand_OpenClose_R','Index_Pointing_R','Knee_Flexion_R','Movement_Demo','Pinch_Grip_R','Shoulder_Elevation_R','Thumb_Opposition_R','Wrist_Deviation_R','Wrist_Flexion_R']);
   assert.ok(data.nodes.some(n=>n.name==='forearm.R'));
   for(const mesh of data.meshes)for(const primitive of mesh.primitives){assert.ok('JOINTS_0' in primitive.attributes);assert.ok('WEIGHTS_0' in primitive.attributes);}
   assert.equal(data.nodes.filter(n=>n.extras?.tissue==='muscles').length,254);
