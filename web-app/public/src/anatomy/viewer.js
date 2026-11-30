@@ -5,10 +5,14 @@ import { applySkinMode } from './skin-modes.js';
 
 const JAW_PARTS=/^(mandible bone|lower (medial incisor|lateral incisor|canine|first premolar|second premolar|first molar tooth|second molar tooth))/i;
 
+const SELECTED=new THREE.Color().setRGB(.23,.012,.035);
+// Moving structures are recoloured (an emissive glow alone cannot tint white bone).
+const HIGHLIGHT={muscle:{color:new THREE.Color('#ff8a2a'),emissive:new THREE.Color().setRGB(.22,.06,0)},bone:{color:new THREE.Color('#6ea4ff'),emissive:new THREE.Color().setRGB(0,.05,.16)}};
+
 export class AnatomyViewer extends EventTarget {
   constructor(canvas,container) {
     super();this.canvas=canvas;this.container=container;this.parts=[];this.bones=new Map();this.rest=new Map();
-    this.layer='combined';this.originalOnly=false;this.skinMode='smooth';this.playing=false;this.speed=1;this.autoRotate=false;this.selected=null;this.live=false;this.highlights=new Map();this.ghosted=new Set();
+    this.layer='combined';this.originalOnly=false;this.skinMode='smooth';this.playing=false;this.speed=1;this.autoRotate=false;this.selected=null;this.live=false;this.highlights=new Map();this.ghosted=new Set();this.movingParts=new Map();
     this.scene=new THREE.Scene();this.scene.background=new THREE.Color('#ffffff');
     this.camera=new THREE.OrthographicCamera(-1,1,1,-1,.01,100);this.camera.position.set(0,.88,4);
     this.renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance'});
@@ -60,7 +64,7 @@ export class AnatomyViewer extends EventTarget {
         object.material=Array.isArray(object.material)?object.material.map(m=>m.clone()):object.material.clone();
         for(const material of this.materials(object)){
           material.metalness=0;material.roughness=.67;material.transparent=false;material.opacity=1;
-          material.userData.originalEmissive=material.emissive.clone();
+          material.userData.originalEmissive=material.emissive.clone();material.userData.originalColor=material.color.clone();
         }
         object.userData.originalAnatomyName=object.userData.anatomy_name;
         this.parts.push(object);
@@ -143,14 +147,22 @@ export class AnatomyViewer extends EventTarget {
     this.dispatchEvent(new CustomEvent('visibility',{detail:this.parts.filter(p=>p.visible).length}));
   }
   isMirrored(part){return String(part.userData.provenance).startsWith('mirrored');}
-  // Selection tint wins over a lesson highlight; clearing either restores the other or the original.
+  // Selection tint wins over a lesson highlight, which wins over the "What's moving" colours.
+  // Moving structures are recoloured (an emissive glow alone cannot tint white bone).
   paint(part){
-    const highlight=this.highlights.get(part);
+    const lessonTint=this.highlights.get(part),moving=lessonTint?null:HIGHLIGHT[this.movingParts.get(part)];
     for(const material of this.materials(part)){
-      if(part===this.selected)material.emissive.setRGB(.23,.012,.035);
-      else if(highlight)material.emissive.copy(highlight);
+      material.color.copy(moving?moving.color:material.userData.originalColor);
+      if(part===this.selected)material.emissive.copy(SELECTED);
+      else if(lessonTint)material.emissive.copy(lessonTint);
+      else if(moving)material.emissive.copy(moving.emissive);
       else material.emissive.copy(material.userData.originalEmissive);
     }
+  }
+  // map: part -> 'muscle' | 'bone'. Only parts whose state changed are repainted.
+  setMovementHighlights(map){
+    const previous=this.movingParts;this.movingParts=map;
+    for(const part of new Set([...previous.keys(),...map.keys()]))if(previous.get(part)!==map.get(part))this.paint(part);
   }
   select(part,focus=false){
     const previous=this.selected;this.selected=part;
