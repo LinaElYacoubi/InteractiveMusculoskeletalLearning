@@ -192,7 +192,12 @@ function createLesson(){
   const button=document.querySelector('[data-workspace="lesson"]');button.disabled=false;button.removeAttribute('title');button.removeAttribute('data-i18n-attr');
 }
 // "What's moving": joints the rig is currently rotating, with the bones and muscles involved.
-function angleText(item){return t(item.joint.kind==='hinge'?'insight.angleBend':item.joint.kind==='trunk'?'insight.angleLean':'insight.angleSide',{n:Math.round(item.angle)});}
+function angleText(item){
+  const kind=item.joint.kind,n=Math.round(Math.abs(item.angle));
+  // Finger and thumb totals add several joints, so no single angle is shown for them.
+  if(kind==='local')return item.joint.angle==='bend'?t('insight.angleBend',{n}):'';
+  return t(kind==='hinge'?'insight.angleBend':kind==='trunk'?'insight.angleLean':'insight.angleSide',{n});
+}
 function firstPart(entry,side){return viewer.parts.find(part=>part.visible&&(!side||part.userData.anatomical_side===side)&&entry.match.test(partNames.get(part)));}
 function chips(entries,side){
   const box=make('div','', 'insight-chips');
@@ -242,7 +247,7 @@ async function init(){
       // Returning to rest after tracking loss is not the learner's movement, so it is not explained.
       if(viewer.model){
         const quiet=workspace==='lesson'||(live&&trackingLost);
-        const moving=quiet?[]:tracker.update(viewer.bones,live?detail.dt:detail.dt*viewer.speed,now,viewer.model.quaternion);
+        const moving=quiet?[]:tracker.update(viewer.bones,live?detail.dt:detail.dt*viewer.speed,now,viewer.model.quaternion,viewer.rest);
         if(now-lastUI>70)renderInsight(moving);
       }
       if(now-lastUI>70){

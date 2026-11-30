@@ -13,11 +13,11 @@ async function loadRig(){
   });
   data.nodes.forEach((node,index)=>{for(const child of node.children||[])objects[index].add(objects[child]);});
   const model=new Object3D();for(const index of data.scenes[data.scene||0].nodes)model.add(objects[index]);model.updateMatrixWorld(true);
-  const bones=new Map();for(const index of joints)bones.set(objects[index].name,objects[index]);
+  const bones=new Map(),rest=new Map();for(const index of joints){const bone=objects[index];bones.set(bone.name,bone);rest.set(bone.name,{quaternion:bone.quaternion.clone(),position:bone.position.clone()});}
   const parts=data.nodes.map((node,index)=>node.mesh!==undefined&&['bones','muscles'].includes(node.extras?.tissue)?objects[index]:null).filter(Boolean);
-  return {model,bones,parts};
+  return {model,bones,parts,rest,data,objects,file};
 }
-const nameOf=part=>String(part.userData.anatomy_name||part.name).replace(/\| mirrored left/i,'').replace(/\.([rl])\.?$/i,'').toLowerCase();
+const nameOf=part=>String(part.userData.anatomy_name||part.name).replace(/\| mirrored left/i,'').replace(/\.([rl])\.?$/i,'').trim().toLowerCase();
 
 // Steps the tracker through a bone rotation and returns what it reports at the end.
 function animate(tracker,rig,boneName,axis,totalRadians,seconds=.6,fps=60){
@@ -30,8 +30,8 @@ function animate(tracker,rig,boneName,axis,totalRadians,seconds=.6,fps=60){
 test('every joint the tracker measures exists in the rig, and the rest pose is close to neutral',async()=>{
   const rig=await loadRig();
   for(const joint of JOINTS){
-    const m=measureJoint(joint,rig.bones);assert.ok(m,`${joint.id} could not be measured`);
-    if(joint.kind!=='ball')assert.ok(m.angle<40,`${joint.id} rest angle ${m.angle.toFixed(1)} should be near straight`);
+    const m=measureJoint(joint,rig.bones,rig.rest);assert.ok(m,`${joint.id} could not be measured`);
+    if(joint.kind!=='ball'&&joint.kind!=='local')assert.ok(m.angle<40,`${joint.id} rest angle ${m.angle.toFixed(1)} should be near straight`);
   }
 });
 
@@ -97,4 +97,55 @@ test('every joint, movement, muscle and bone has English and French text',()=>{
     }
   }
   assert.equal(inLanguage({label:'Femur',fr:'Fémur'},'fr'),'Fémur');
+});
+
+// Samples a glTF clip (linear keyframes) onto the rig at time t.
+function readAccessor({data,file},index){
+  const accessor=data.accessors[index],view=data.bufferViews[accessor.bufferView],size={SCALAR:1,VEC3:3,VEC4:4}[accessor.type];
+  const start=20+file.readUInt32LE(12)+8+(view.byteOffset||0)+(accessor.byteOffset||0);
+  return Array.from({length:accessor.count*size},(_,i)=>file.readFloatLE(start+i*4));
+}
+function clipPlayer(rig,name){
+  const clip=rig.data.animations.find(a=>a.name===name);assert.ok(clip,`${name} missing`);
+  const tracks=clip.channels.filter(c=>c.target.path==='rotation').map(c=>({bone:rig.objects[c.target.node],times:readAccessor(rig,clip.samplers[c.sampler].input),values:readAccessor(rig,clip.samplers[c.sampler].output)}));
+  const duration=Math.max(...tracks.map(track=>track.times.at(-1)));
+  const a=new Quaternion(),b=new Quaternion();
+  return {duration,at(t){
+    for(const {bone,times,values} of tracks){
+      let k=times.findIndex(time=>time>=t);if(k<=0){bone.quaternion.fromArray(values,Math.max(0,k)*4);continue;}
+      const f=(t-times[k-1])/(times[k]-times[k-1]);a.fromArray(values,(k-1)*4);b.fromArray(values,k*4);bone.quaternion.slerpQuaternions(a,b,f);
+    }
+    rig.model.updateMatrixWorld(true);
+  }};
+}
+// Plays a clip at 60 fps and collects every movement reported along the way.
+function playClip(rig,name){
+  const tracker=new MovementTracker(),player=clipPlayer(rig,name),seen=new Map();
+  for(let i=0,t=0;t<=player.duration;i++,t=i/60){player.at(t);for(const item of tracker.update(rig.bones,1/60,1000+i*1000/60,null,rig.rest))seen.set(`${item.label.en}: ${item.movement.en}`,item);}
+  return seen;
+}
+const HAND_CLIPS={
+  Wrist_Flexion_R:['Right wrist: Wrist flexion','Right wrist: Wrist extension'],
+  Wrist_Deviation_R:['Right wrist: Ulnar deviation','Right wrist: Radial deviation'],
+  Hand_OpenClose_R:['Right fingers: Finger flexion','Right fingers: Finger extension','Right thumb: Thumb opposition'],
+  Finger_Spread_R:['Right fingers: Finger abduction','Right fingers: Finger adduction'],
+  Thumb_Opposition_R:['Right thumb: Thumb opposition','Right thumb: Thumb reposition'],
+  Index_Pointing_R:['Right fingers (middle, ring, little): Finger flexion'],
+  Pinch_Grip_R:['Right fingers (index): Finger flexion','Right thumb: Thumb opposition'],
+};
+for(const [clip,expected] of Object.entries(HAND_CLIPS)){
+  test(`hand clip ${clip} is explained: ${expected.join('; ')}`,async()=>{
+    const rig=await loadRig();if(!rig.data.animations.some(a=>a.name===clip))return;
+    const seen=playClip(rig,clip),names=[...seen.keys()];
+    for(const name of expected)assert.ok(names.includes(name),`expected "${name}"; got ${names.join(' | ')}`);
+    assert.ok(names.every(name=>!name.startsWith('Left')),'only the right hand moves');
+  });
+}
+test('hand movements highlight the right forearm and hand structures',async()=>{
+  const rig=await loadRig();if(!rig.data.animations.some(a=>a.name==='Hand_OpenClose_R'))return;
+  const item=playClip(rig,'Hand_OpenClose_R').get('Right fingers: Finger flexion');
+  const names=[...partsForMovements([item],rig.parts,nameOf)].map(([part,kind])=>`${kind}:${nameOf(part)}`);
+  for(const expected of ['muscle:flexor digitorum profundus','muscle:flexor digitorum superficialis humeral head','bone:2nd metacarpal bone','bone:distal phalanx of 3d finger'])
+    assert.ok(names.includes(expected),`${expected} missing; got ${names.slice(0,30).join(', ')}`);
+  assert.ok(!names.some(n=>/foot|hallucis/.test(n)),'foot muscles must not match hand names');
 });
